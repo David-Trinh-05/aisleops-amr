@@ -1,10 +1,16 @@
 # AisleOps AMR
 
+[![ROS 2 checks](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml)
+
 A warehouse AMR simulation built with ROS 2 Jazzy, Nav2 and Gazebo Harmonic. The robot uses 2D LiDAR to detect localization loss and stop. It resumes the interrupted delivery leg once it verifies a new pose, or reports `NEEDS_HELP` and stays stopped when recovery cannot be verified.
 
 [Run the recovery demo](demo/README.md#run-from-a-clone) · [Watch the recording](demo/recovery.mp4) · [Inspect the benchmark](#paired-simulation-comparison)
 
-In the latest 30-pair benchmark, the robot completed **11/12 missions with a recoverable relocation** and correctly held for an operator in **12/12 ambiguous or repeated-fault trials**. [Benchmark results](benchmarks/recovery/results/warehouse/report.md)
+In the latest 30-pair benchmark, the robot completed **11/12 missions with a recoverable relocation** and correctly held for an operator in **12/12 ambiguous or repeated-fault trials**. [Benchmark results](benchmarks/recovery/results/warehouse/report.md) · [Which numbers are reproduced](docs/RESULTS.md)
+
+![Recorded Gazebo simulation: the robot is relocated, the velocity gate holds, AMCL is re-seeded and the receiving leg resumes](demo/recovery.gif)
+
+*Simulation, not a real robot. A 12 s excerpt of [`demo/recovery.mp4`](demo/recovery.mp4) at 2× speed (Gazebo on the left, RViz on the right). Regenerate with the `ffmpeg` command in [`demo/README.md`](demo/README.md#regenerate-the-gif).*
 
 ![Gazebo warehouse and RViz showing the robot and its planned path on the delivery leg after recovery](demo/recovery-preview.jpg)
 
@@ -197,24 +203,7 @@ Pass `sim_seed:=17` to the warehouse launch to seed Gazebo. The trials pair a ho
 
 Delivery is scored against Gazebo ground truth at the reported arrival, within 0.25 m and 0.22 rad of the station. Completion applies the same check to all three stops. Detection, zero command, wheel settling and reopening delays use simulation time. The Jazzy AMCL particle filter seeds itself from wall time, so the pairing controls the planned inputs while AMCL and message scheduling can vary. [Nav2 Jazzy particle filter initialization](https://github.com/ros-navigation/navigation2/blob/jazzy/nav2_amcl/src/pf/pf.c#L43-L60)
 
-The original benchmark completed **30 valid pairs (60 runs)** across Gazebo seeds 17, 23, 41, 53, 67 and 89.
-
-The run-level CSV records delivery, full mission completion and fault counts for each scenario, seed and mode. The relocation-level CSV records each injected fault and the measured detection, stop and recovery times. Timestamps ending in `_ns` use simulation time in nanoseconds. A blank timing cell marks an event without a recorded measurement. [Runs CSV](benchmarks/recovery/runs.csv) · [Injected faults CSV](benchmarks/recovery/faults.csv)
-
-| Scenario | Hold-only delivered | Recovery delivered | Hold-only completed | Recovery completed |
-| --- | ---: | ---: | ---: | ---: |
-| Nominal | 5/6 | 6/6 | 5/6 | 6/6 |
-| Relocation during receiving | 0/6 | 5/6 | 0/6 | 4/6 |
-| Relocation during delivery | 0/6 | 5/6 | 0/6 | 3/6 |
-| Symmetric warehouse | 0/6 | 0/6 | 0/6 | 0/6 |
-| Repeated relocation | 0/6 | 0/6 | 0/6 | 0/6 |
-| **Total** | **5/30** | **16/30** | **5/30** | **13/30** |
-
-Recovery increased the observed delivery rate by **36.7 percentage points** and mission completion by **26.7 points**. All **52 injected relocations** were detected. In both modes the median was **0.240 s** from relocation to confirmed loss, **0.012 s** from loss to zero command and **1.25 s** from relocation to wheel settling. The **18 verified reopenings** took a median **2.67 s** from confirmed loss (P95 **2.69 s**). At reopening the median AMCL position error was **1.87 cm** (P95 **4.59 cm**) and median yaw error was **0.59°** (P95 **1.47°**).
-
-The benchmark observed **0 false resumes in 18 reopenings** and false stops in **2/30 hold-only** and **6/30 recovery-enabled** runs. All eight false stops reported `localization_stale` without a matching relocation. This prevented injection of the first planned relocation in one hold-only run and the second relocation in one recovery-enabled run. All six symmetric trials with recovery reported `NEEDS_HELP ambiguous_pose`. The five recovery-enabled repeat trials that received both relocations reported `NEEDS_HELP retry_limit` after the second relocation.
-
-A follow-up with loopback transport repeated all five scenarios on seeds 53, 67 and 89. The same 30 trial slots had **eight `localization_stale` stops** in the original run and **zero** in the follow-up. Recovery completed **9/15** missions and hold-only completed **3/15**. One hold-only run timed out waiting for the Nav2 planner to acknowledge a goal before the relocation was injected.
+The run-level CSV (`runs.csv`) and the relocation-level CSV (`faults.csv`) are next to each report. Timestamps ending in `_ns` use simulation time in nanoseconds. The original 30-pair run and its follow-up are kept in [docs/RESULTS.md](docs/RESULTS.md#earlier-benchmark-original-transport).
 
 ### Latest results with loopback transport
 
@@ -240,6 +229,17 @@ In Gazebo Harmonic 8.11.0, the L route paired 363 of 363 samples with each confi
 | 0.365 m | <0.01° | <0.1 mm |
 
 The CSV records both poses and the errors for each leg.
+
+## Limitations
+
+- Simulation only. No real robot, no real LiDAR noise, one warehouse (14 × 10 m) plus a landmark variant and the symmetric map.
+- The stock warehouse is symmetric, so recovery ends in `NEEDS_HELP` by design. It does not resolve the ambiguity.
+- In the latest benchmark recovery completed 16/30 missions and hold-only 6/30. Nominal runs are not always clean: recovery completed 5/6 nominal missions and hold-only 6/6, because of a false hold before the first goal.
+- Two early gate holds occurred before the first Nav2 goal (`localization_stale`, `localization_unavailable`).
+- After a verified reopening in the offset tests, Nav2 reported `Failed to make progress` in both delivery runs.
+- A two-second LiDAR gap aborts the Nav2 goal. The gate stays held after scans return.
+- AMCL seeds itself from wall time, so repeated runs match in magnitude, not digit for digit.
+- Some numbers in this README have no log in the repository. [docs/RESULTS.md](docs/RESULTS.md) lists each one with its status.
 
 ## Verify the simulation
 
