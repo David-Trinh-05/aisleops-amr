@@ -71,3 +71,11 @@ After `COMPLETED`, stop recording with Ctrl+C. The analysis reports delays in se
 ros2 bag info recovery-bag
 /usr/bin/python3 demo/analyze_bag.py recovery-bag
 ```
+
+## Regenerate the GIF
+
+`recovery.gif` is cut from the recorded video, not rendered separately.
+
+```bash
+ffmpeg -ss 3 -t 12 -i demo/recovery.mp4 -vf "fps=8,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" demo/recovery.gif
+```
