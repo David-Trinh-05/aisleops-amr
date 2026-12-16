@@ -12,3 +12,4 @@ for test in scan_health pose_search pose_consensus; do
 done
 /usr/bin/python3 scripts/test_trajectory.py
 /usr/bin/python3 tests/gate_evidence.py
+/usr/bin/python3 tests/startup_hold.py

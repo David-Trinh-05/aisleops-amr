@@ -8,6 +8,8 @@ A warehouse AMR simulation built with ROS 2 Jazzy, Nav2 and Gazebo Harmonic. The
 
 In the latest 30-pair benchmark, the robot completed **11/12 missions with a recoverable relocation** and correctly held for an operator in **12/12 ambiguous or repeated-fault trials**. [Benchmark results](benchmarks/recovery/results/warehouse/report.md) · [Which numbers are reproduced](docs/RESULTS.md)
 
+[Debugging two pre-goal holds](docs/startup.md) · I traced a misleading retry error to the mission state machine and added a ROS 2 regression test. All 16 isolated startup trials reached the first goal acknowledgement. The original trigger remains unresolved.
+
 ![Recorded Gazebo simulation: the robot is relocated, the velocity gate holds, AMCL is re-seeded and the receiving leg resumes](demo/recovery.gif)
 
 *Simulation, not a real robot. A 12 s excerpt of [`demo/recovery.mp4`](demo/recovery.mp4) at 2× speed (Gazebo on the left, RViz on the right). Regenerate with the `ffmpeg` command in [`demo/README.md`](demo/README.md#regenerate-the-gif).*

@@ -80,13 +80,13 @@ public:
     }
     if (!wait_for_nav2()) {
       if (hold_reason_) {
-        return hold(route.front().name, false);
+        return hold(route.front().name, Attempt::startup);
       }
       return fail("Nav2 or the localization gate did not become ready with a running clock");
     }
     gate_armed_ = guarded_;
     for (const auto & leg : route) {
-      bool recovered = false;
+      auto attempt = Attempt::first;
       while (true) {
         executor_.spin_some();
         if (!interrupted() && run_leg(leg, std::chrono::seconds(timeout))) {
@@ -95,10 +95,10 @@ public:
         if (!hold_reason_) {
           return fail("Mission halted at " + leg.name);
         }
-        if (!hold(leg.name, !recovered)) {
+        if (!hold(leg.name, attempt)) {
           return false;
         }
-        recovered = true;
+        attempt = Attempt::retry;
       }
     }
     announce("COMPLETED");
@@ -106,6 +106,8 @@ public:
   }
 
 private:
+  enum class Attempt {startup, first, retry};
+
   void observe_gate(const std::string & state)
   {
     gate_received_ = SteadyClock::now();
@@ -132,13 +134,21 @@ private:
     return stop_requested || hold_reason_.has_value();
   }
 
-  bool hold(const std::string & leg, bool can_retry)
+  bool hold(const std::string & leg, Attempt attempt)
   {
     announce("HOLD " + leg);
     RCLCPP_WARN(node_->get_logger(), "Pending leg %s held (%s)", leg.c_str(), hold_reason_->c_str());
     if (recovery_enabled_ && !stop_requested) {
-      const std::string failure = !can_retry ? "retry_limit" :
-        !goal_terminal_ ? "goal_terminal_unconfirmed" : recover_leg(leg);
+      std::string failure;
+      if (attempt == Attempt::startup) {
+        failure = "startup_" + *hold_reason_;
+      } else if (attempt == Attempt::retry) {
+        failure = "retry_limit";
+      } else if (!goal_terminal_) {
+        failure = "goal_terminal_unconfirmed";
+      } else {
+        failure = recover_leg(leg);
+      }
       if (failure.empty()) {
         hold_reason_.reset();
         announce("RESUMED " + leg);

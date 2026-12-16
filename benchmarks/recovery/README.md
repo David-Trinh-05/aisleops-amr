@@ -53,3 +53,7 @@ The analysis counts a station as reached when Gazebo ground truth is within 0.25
 ```
 
 The offset cases change both the relocation position and heading. The LiDAR test slows actual Gazebo scans while the robot is moving and observes the watchdog and zero velocity output. After scan flow returns, it checks for either a verified reopening on the receiving leg or continued zero velocity after a terminal hold or a Nav2 abort.
+
+## First-goal diagnostics
+
+The [startup experiment](../../docs/startup.md) runs only the two previously affected scenario and seed combinations in recovery mode. It stores wall-clock and simulation timestamps for gate, health and mission transitions. Startup trials use separate files and never enter the full mission results.
