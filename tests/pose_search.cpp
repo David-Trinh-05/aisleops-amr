@@ -37,7 +37,8 @@ int main()
     const double angle = -pi + beam * 2.0 * pi / 90;
     const double c = std::cos(angle + yaw);
     const double s = std::sin(angle + yaw);
-    for (double range = 0.0; range < 12.0; range += 0.01) {
+    for (int cm = 0; cm < 1200; ++cm) {
+      const double range = cm * 0.01;
       const auto i = static_cast<int>((x + range * c) / cell);
       const auto j = static_cast<int>((y + range * s) / cell);
       if (i < 0 || j < 0 || i >= width || j >= height) {

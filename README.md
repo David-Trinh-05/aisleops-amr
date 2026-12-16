@@ -1,6 +1,6 @@
 # AisleOps AMR
 
-[![ROS 2 checks](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml)
+[![ROS 2 checks](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml) [![C++ checks](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/native.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/native.yml)
 
 A warehouse AMR simulation built with ROS 2 Jazzy, Nav2 and Gazebo Harmonic. The robot uses 2D LiDAR to detect localization loss and stop. It resumes the interrupted delivery leg once it verifies a new pose, or reports `NEEDS_HELP` and stays stopped when recovery cannot be verified.
 
@@ -242,6 +242,16 @@ The CSV records both poses and the errors for each leg.
 - A two-second LiDAR gap aborts the Nav2 goal. The gate stays held after scans return.
 - AMCL seeds itself from wall time, so repeated runs match in magnitude, not digit for digit.
 - Some numbers in this README have no log in the repository. [docs/RESULTS.md](docs/RESULTS.md) lists each one with its status.
+
+## Check the C++ core
+
+Run the three standalone C++ tests without installing ROS or Gazebo. On Ubuntu 24.04, use GCC and clang-tidy 18.
+
+```bash
+CXX=g++ CLANG_TIDY=clang-tidy-18 bash scripts/check.sh --native-sanitize
+```
+
+[Native CI](.github/workflows/native.yml) runs selected clang-tidy checks, then executes the scan-health, pose-search and pose-consensus tests under AddressSanitizer and UndefinedBehaviorSanitizer. ROS node and transport behavior is covered separately below.
 
 ## Verify the simulation
 

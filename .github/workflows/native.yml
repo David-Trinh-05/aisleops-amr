@@ -1,0 +1,30 @@
+name: C++ checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install clang-tidy if missing
+        run: |
+          if ! command -v clang-tidy-18 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends clang-tidy-18
+          fi
+      - name: Check scan health, pose search and consensus with clang-tidy, ASan and UBSan
+        env:
+          CXX: g++
+          CLANG_TIDY: clang-tidy-18
+        run: bash scripts/check.sh --native-sanitize
