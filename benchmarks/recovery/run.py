@@ -136,6 +136,60 @@ class Recorder:
             self.goals[bytes(entry.goal_info.goal_id.uuid)] = entry.status
 
 
+class StartupRecorder(Recorder):
+    def __init__(self, node, executor):
+        self.origin = monotonic()
+        self.transitions = []
+        self.last_report = None
+        self.max_report_gap = 0
+        self.last_health = None
+        super().__init__(node, executor)
+
+    def log(self, label):
+        self.transitions.append([round((monotonic() - self.origin) * 1000), self.now(), label])
+
+    def record_health(self, message):
+        if len(message.status) != 1:
+            return
+        now = monotonic()
+        if self.last_report is not None:
+            self.max_report_gap = max(self.max_report_gap, now - self.last_report)
+        self.last_report = now
+        status = message.status[0]
+        health = dict((item.key, item.value) for item in status.values).get("health_state", "?")
+        label = f"{health} {status.message}"
+        if label != self.last_health:
+            self.log(label)
+            self.last_health = label
+
+    def record_gate(self, message):
+        if not self.gate or message.data != self.gate[-1][1]:
+            self.log(message.data)
+        super().record_gate(message)
+
+    def record_event(self, message):
+        self.log(message.data)
+        super().record_event(message)
+
+    def until_first_goal(self, simulator, mission):
+        deadline = monotonic() + 42
+        outcome = "deadline"
+        while monotonic() < deadline:
+            self.spin()
+            if self.events:
+                event = self.events[-1][1]
+                if event == "STARTED receive":
+                    outcome = "started"
+                    break
+                if event.startswith(("NEEDS_HELP ", "FAILED ")):
+                    outcome = "held" if event.startswith("NEEDS_HELP ") else "failed"
+                    break
+            if simulator.poll() is not None or mission.poll() is not None:
+                raise RuntimeError("process exited before a startup outcome")
+        return dict(outcome=outcome, transitions=self.transitions,
+                    max_report_gap_ms=round(self.max_report_gap * 1000, 2))
+
+
 def teleport(rec, fault):
     yaw = fault["yaw"]
     payload = (f'name:"aisleops" position:{{x:{fault["x"]} y:{fault["y"]} z:0.005}} '
@@ -331,17 +385,17 @@ def score(rec, terminal, sent, plan):
                 arrivals=arrivals, events=rec.events, gate=rec.gate, faults=faults, fault_plan=plan)
 
 
-def run_trial(repo, output, scenario, seed, mode, code_id):
+def run_trial(repo, output, scenario, seed, mode, code_id, *, startup_only=False):
     trial = output / scenario / str(seed) / mode
     trial.mkdir(parents=True, exist_ok=True)
-    result_path = trial / "result.json"
+    result_path = trial / ("startup.json" if startup_only else "result.json")
     plan = fault_plan(scenario, seed)
     details = dict(scenario=scenario, seed=seed, mode=mode, code_id=code_id)
     if result_path.is_file():
         previous = json.loads(result_path.read_text())
         if any(previous.get(key) != value for key, value in details.items()):
             raise ValueError(f"Trial configuration changed for {trial}")
-        if previous.get("fault_plan") != plan:
+        if not startup_only and previous.get("fault_plan") != plan:
             raise ValueError(f"Fault plan changed for {trial}")
         if previous["outcome"] != "infrastructure_error":
             return previous
@@ -380,20 +434,26 @@ def run_trial(repo, output, scenario, seed, mode, code_id):
             executor = SingleThreadedExecutor(context=context)
             stack.callback(executor.shutdown)
             executor.add_node(node)
-            recorder = Recorder(node, executor)
+            if startup_only:
+                recorder = StartupRecorder(node, executor)
+            else:
+                recorder = Recorder(node, executor)
             wait_for_nav2(recorder, simulator)
             mission = stack.enter_context(start(
                 ["ros2", "run", "aisleops_mission", "delivery_mission", "--ros-args", "-r", f"__ns:=/{ns}",
                  "-r", f"/clock:=/{ns}/clock", "-p", "use_sim_time:=true", "-p", "guard_localization:=true",
                  "-p", f"recover_localization:={recover}"], log_dir / "mission.log", repo,
             ))
-            terminal, sent = observe(recorder, simulator, mission, plan, mode == "recover")
-            result = dict(details, **score(recorder, terminal, sent, plan))
+            if startup_only:
+                result = dict(details, **recorder.until_first_goal(simulator, mission))
+            else:
+                terminal, sent = observe(recorder, simulator, mission, plan, mode == "recover")
+                result = dict(details, **score(recorder, terminal, sent, plan))
     except RuntimeError as error:
         result = dict(details, outcome="infrastructure_error", reason=str(error), fault_plan=plan)
     temporary = result_path.with_suffix(".tmp")
     document = json.dumps(result, indent=2, allow_nan=False) + "\n"
-    (log_dir / "result.json").write_text(document)
+    (log_dir / result_path.name).write_text(document)
     temporary.write_text(document)
     temporary.replace(result_path)
     return result
