@@ -11,6 +11,23 @@ from nav2_msgs.srv import ManageLifecycleNodes
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks/recovery"))
 from runtime import collision_exit, shutdown_nav2
+from summarize_runtime import aggregate
+
+
+class MetricsTest(unittest.TestCase):
+    def test_weighting_and_idle_windows(self):
+        first = dict(node="monitor", callback="scan", window_s=1, calls=2, cpu_pct=50,
+                     peak_rss_kib=4096, max_us=7, total_us=10)
+        second = dict(first, window_s=3, calls=1, cpu_pct=10, peak_rss_kib=8192, max_us=11, total_us=11)
+        stats, = aggregate([first, second])
+        self.assertEqual(stats["mean_us"], 7)
+        self.assertEqual(stats["max_us"], 11)
+        self.assertEqual(stats["mean_cpu_pct"], 20)
+        self.assertEqual(stats["peak_rss_mib"], 8)
+        idle, = aggregate([dict(first, calls=0, total_us=0, max_us=0)])
+        self.assertIsNone(idle["mean_us"])
+        with self.assertRaises(ValueError):
+            list(aggregate([dict(first, total_us=float("nan"))]))
 
 
 class TeardownTest(unittest.TestCase):

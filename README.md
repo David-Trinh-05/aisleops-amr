@@ -1,6 +1,6 @@
 # AisleOps AMR
 
-[![ROS 2 checks](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml) [![C++ checks](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/native.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/native.yml)
+[![ROS 2 checks](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/ros.yml) [![C++ checks](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/native.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/native.yml) [![Warehouse image](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/container.yml/badge.svg)](https://github.com/David-Trinh-05/aisleops-amr/actions/workflows/container.yml)
 
 A warehouse AMR simulation built with ROS 2 Jazzy, Nav2 and Gazebo Harmonic. The robot uses 2D LiDAR to detect localization loss and stop. It resumes the interrupted delivery leg once it verifies a new pose, or reports `NEEDS_HELP` and stays stopped when recovery cannot be verified.
 
@@ -15,6 +15,12 @@ In the latest 30-pair benchmark, the robot completed **11/12 missions with a rec
 *Simulation, not a real robot. A 12 s excerpt of [`demo/recovery.mp4`](demo/recovery.mp4) at 2× speed (Gazebo on the left, RViz on the right). Regenerate with the `ffmpeg` command in [`demo/README.md`](demo/README.md#regenerate-the-gif).*
 
 ![Gazebo warehouse and RViz showing the robot and its planned path on the delivery leg after recovery](demo/recovery-preview.jpg)
+
+## Deployment and diagnostics
+
+[Run in Docker](docs/deployment.md) · [C++ architecture](docs/architecture.md) · [Runtime measurements](docs/runtime.md) · [40 shutdown records](benchmarks/recovery/results/runtime/teardown.csv)
+
+I separated the outcome of a delivery from the exit status of the navigation processes. The original teardown produced six collision monitor segmentation faults in 16 runs. After coordinating Nav2 shutdown and letting ROS Launch forward the interrupt, the monitor exited cleanly in **16/16** attempts. One startup failed and one shutdown acknowledgement timed out. The runtime topic records CPU, peak resident memory and callback duration for the LiDAR monitor and velocity gate.
 
 ## Run the warehouse simulation
 

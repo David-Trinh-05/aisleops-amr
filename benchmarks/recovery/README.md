@@ -57,3 +57,7 @@ The offset cases change both the relocation position and heading. The LiDAR test
 ## First-goal diagnostics
 
 The [startup experiment](../../docs/startup.md) runs only the two previously affected scenario and seed combinations in recovery mode. It stores wall-clock and simulation timestamps for gate, health and mission transitions. Startup trials use separate files and never enter the full mission results.
+
+## Runtime and shutdown
+
+Each completed attempt stores one-second windows in `attempt-*/runtime.csv`. Run `/usr/bin/python3 benchmarks/recovery/summarize_runtime.py path/to/runtime.csv` to aggregate them. Read the lifecycle acknowledgement and collision monitor exit under `teardown` in the trial JSON separately from the mission result. See the [runtime study](../../docs/runtime.md) for the observed limits and the isolated signal-only control.

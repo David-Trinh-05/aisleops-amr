@@ -1,0 +1,82 @@
+{
+  "scenario": "nominal",
+  "seed": 89,
+  "mode": "recover",
+  "code_id": "10f3216c3780ed6c273704ad4d6308cea3692d723f08aedd182e4c1a78e2b9ef",
+  "outcome": "completed",
+  "reason": "",
+  "duration_s": 65.38,
+  "delivered": true,
+  "completed": true,
+  "injected": 0,
+  "planned": 0,
+  "canceled_goals": 0,
+  "false_stops": 0,
+  "false_resumes": 0,
+  "unverified_resumes": 0,
+  "matched_poses": 284,
+  "pre_fault_poses": 284,
+  "xy_rmse_m": 0.05909824163807433,
+  "yaw_rmse_rad": 0.017202751088221155,
+  "pre_fault_xy_rmse_m": 0.05909824163807433,
+  "arrivals": {
+    "receive": [
+      0.17288213014266235,
+      0.08099780035853836
+    ],
+    "deliver": [
+      0.09731886540146567,
+      0.09616455838243734
+    ],
+    "return": [
+      0.20134015165413022,
+      0.037824195873277164
+    ]
+  },
+  "events": [
+    [
+      4456000000,
+      "STARTED receive"
+    ],
+    [
+      16432000000,
+      "REACHED receive"
+    ],
+    [
+      16432000000,
+      "STARTED deliver"
+    ],
+    [
+      43880000000,
+      "REACHED deliver"
+    ],
+    [
+      43882000000,
+      "STARTED return"
+    ],
+    [
+      69836000000,
+      "REACHED return"
+    ],
+    [
+      69836000000,
+      "COMPLETED"
+    ]
+  ],
+  "gate": [
+    [
+      0,
+      "WAITING"
+    ],
+    [
+      818000000,
+      "OPEN"
+    ]
+  ],
+  "faults": [],
+  "fault_plan": [],
+  "teardown": {
+    "lifecycle": "acknowledged",
+    "collision_monitor_exit": 0
+  }
+}

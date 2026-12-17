@@ -1,0 +1,154 @@
+{
+  "scenario": "deliver",
+  "seed": 41,
+  "mode": "recover",
+  "code_id": "10f3216c3780ed6c273704ad4d6308cea3692d723f08aedd182e4c1a78e2b9ef",
+  "outcome": "completed",
+  "reason": "",
+  "duration_s": 60.366,
+  "delivered": true,
+  "completed": true,
+  "injected": 1,
+  "planned": 1,
+  "canceled_goals": 1,
+  "false_stops": 0,
+  "false_resumes": 0,
+  "unverified_resumes": 0,
+  "matched_poses": 252,
+  "pre_fault_poses": 68,
+  "xy_rmse_m": 1.1375530295589458,
+  "yaw_rmse_rad": 0.32858824374607903,
+  "pre_fault_xy_rmse_m": 0.04395209366902007,
+  "arrivals": {
+    "receive": [
+      0.14946906813755875,
+      0.07439666076346972
+    ],
+    "deliver": [
+      0.0685173151567403,
+      0.14299427241780177
+    ],
+    "return": [
+      0.15471723515356434,
+      0.09880122132733647
+    ]
+  },
+  "events": [
+    [
+      4010000000,
+      "STARTED receive"
+    ],
+    [
+      15742000000,
+      "REACHED receive"
+    ],
+    [
+      15744000000,
+      "STARTED deliver"
+    ],
+    [
+      20768000000,
+      "HOLD deliver"
+    ],
+    [
+      20770000000,
+      "RECOVERING deliver"
+    ],
+    [
+      23380000000,
+      "RESUMED deliver"
+    ],
+    [
+      23382000000,
+      "STARTED deliver"
+    ],
+    [
+      38558000000,
+      "REACHED deliver"
+    ],
+    [
+      38558000000,
+      "STARTED return"
+    ],
+    [
+      64376000000,
+      "REACHED return"
+    ],
+    [
+      64376000000,
+      "COMPLETED"
+    ]
+  ],
+  "gate": [
+    [
+      0,
+      "WAITING"
+    ],
+    [
+      816000000,
+      "OPEN"
+    ],
+    [
+      20716000000,
+      "HOLD localization_lost"
+    ],
+    [
+      20770000000,
+      "RECOVERING searching"
+    ],
+    [
+      22560000000,
+      "RECOVERING seeding"
+    ],
+    [
+      22660000000,
+      "RECOVERING verifying"
+    ],
+    [
+      23360000000,
+      "READY"
+    ],
+    [
+      23380000000,
+      "OPEN"
+    ]
+  ],
+  "faults": [
+    {
+      "leg": "deliver",
+      "x": 4.43929186209962,
+      "y": 0.228457534904838,
+      "yaw": -1.1166981637842934,
+      "resumable": true,
+      "delay_s": 4.456916717386356,
+      "request_ns": 20202000000,
+      "number": 1,
+      "jump_ns": 20440000000,
+      "lost_ns": 20700000000,
+      "held_ns": 20716000000,
+      "reopened_ns": 23380000000,
+      "detect_s": 0.26,
+      "zero_s": 0.014,
+      "settle_s": 1.252,
+      "recover_s": 2.68,
+      "amcl_xy_at_open_m": 0.018349742394888485,
+      "amcl_yaw_at_open_rad": 0.012323171758499063,
+      "false_resume": false,
+      "unverified_resume": false
+    }
+  ],
+  "fault_plan": [
+    {
+      "leg": "deliver",
+      "x": 4.43929186209962,
+      "y": 0.228457534904838,
+      "yaw": -1.1166981637842934,
+      "resumable": true,
+      "delay_s": 4.456916717386356
+    }
+  ],
+  "teardown": {
+    "lifecycle": "acknowledged",
+    "collision_monitor_exit": 0
+  }
+}

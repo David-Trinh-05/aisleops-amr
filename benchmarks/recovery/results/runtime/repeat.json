@@ -1,0 +1,163 @@
+{
+  "scenario": "repeat",
+  "seed": 41,
+  "mode": "recover",
+  "code_id": "10f3216c3780ed6c273704ad4d6308cea3692d723f08aedd182e4c1a78e2b9ef",
+  "outcome": "needs_help",
+  "reason": "retry_limit",
+  "duration_s": 12.264,
+  "delivered": false,
+  "completed": false,
+  "injected": 2,
+  "planned": 2,
+  "canceled_goals": 2,
+  "false_stops": 0,
+  "false_resumes": 0,
+  "unverified_resumes": 0,
+  "matched_poses": 49,
+  "pre_fault_poses": 19,
+  "xy_rmse_m": 2.7990576378934473,
+  "yaw_rmse_rad": 0.4504407924871492,
+  "pre_fault_xy_rmse_m": 0.012237539608355847,
+  "arrivals": {},
+  "events": [
+    [
+      4628000000,
+      "STARTED receive"
+    ],
+    [
+      9554000000,
+      "HOLD receive"
+    ],
+    [
+      9556000000,
+      "RECOVERING receive"
+    ],
+    [
+      12164000000,
+      "RESUMED receive"
+    ],
+    [
+      12166000000,
+      "STARTED receive"
+    ],
+    [
+      16890000000,
+      "HOLD receive"
+    ],
+    [
+      16892000000,
+      "NEEDS_HELP receive retry_limit"
+    ]
+  ],
+  "gate": [
+    [
+      0,
+      "WAITING"
+    ],
+    [
+      818000000,
+      "OPEN"
+    ],
+    [
+      9520000000,
+      "HOLD localization_lost"
+    ],
+    [
+      9556000000,
+      "RECOVERING searching"
+    ],
+    [
+      11300000000,
+      "RECOVERING seeding"
+    ],
+    [
+      11450000000,
+      "RECOVERING verifying"
+    ],
+    [
+      12150000000,
+      "READY"
+    ],
+    [
+      12164000000,
+      "OPEN"
+    ],
+    [
+      16830000000,
+      "HOLD localization_lost"
+    ],
+    [
+      16890000000,
+      "NEEDS_HELP retry_limit"
+    ]
+  ],
+  "faults": [
+    {
+      "leg": "receive",
+      "x": 4.43929186209962,
+      "y": 0.228457534904838,
+      "yaw": -1.1166981637842934,
+      "resumable": true,
+      "delay_s": 4.456916717386356,
+      "request_ns": 9086000000,
+      "number": 1,
+      "jump_ns": 9300000000,
+      "lost_ns": 9500000000,
+      "held_ns": 9520000000,
+      "reopened_ns": 12164000000,
+      "detect_s": 0.2,
+      "zero_s": 0.02,
+      "settle_s": 1.206,
+      "recover_s": 2.664,
+      "amcl_xy_at_open_m": 0.04039125320693851,
+      "amcl_yaw_at_open_rad": 0.02369792436901985,
+      "false_resume": false,
+      "unverified_resume": false
+    },
+    {
+      "leg": "receive",
+      "x": -3.6429854877242662,
+      "y": -1.7847893874147787,
+      "yaw": 0.7526529737847992,
+      "resumable": false,
+      "delay_s": 4.191772031977637,
+      "request_ns": 16358000000,
+      "number": 2,
+      "jump_ns": 16600000000,
+      "lost_ns": 16800000000,
+      "held_ns": 16830000000,
+      "reopened_ns": null,
+      "detect_s": 0.2,
+      "zero_s": 0.03,
+      "settle_s": 1.216,
+      "recover_s": null,
+      "amcl_xy_at_open_m": null,
+      "amcl_yaw_at_open_rad": null,
+      "false_resume": false,
+      "unverified_resume": false
+    }
+  ],
+  "fault_plan": [
+    {
+      "leg": "receive",
+      "x": 4.43929186209962,
+      "y": 0.228457534904838,
+      "yaw": -1.1166981637842934,
+      "resumable": true,
+      "delay_s": 4.456916717386356
+    },
+    {
+      "leg": "receive",
+      "x": -3.6429854877242662,
+      "y": -1.7847893874147787,
+      "yaw": 0.7526529737847992,
+      "resumable": false,
+      "delay_s": 4.191772031977637
+    }
+  ],
+  "teardown": {
+    "lifecycle": "acknowledged",
+    "collision_monitor_exit": 0
+  }
+}
