@@ -20,6 +20,7 @@
 #include <tf2_ros/message_filter.hpp>
 #include <tf2_ros/transform_listener.hpp>
 
+#include "aisleops_localization/runtime_metrics.hpp"
 #include "scan_health.hpp"
 #include "scan_geometry.hpp"
 
@@ -125,7 +126,9 @@ public:
     filter_ = std::make_unique<tf2_ros::MessageFilter<Scan>>(
       buffer_, map_frame_, 10, get_node_logging_interface(), get_node_clock_interface(), 250ms);
     filter_->registerCallback(
-      [this](const Scan::ConstSharedPtr & message) {evaluate(*message);});
+      [this](const Scan::ConstSharedPtr & message) {
+        metrics_.measure([&] {evaluate(*message);});
+      });
     publisher_ = create_publisher<Report>("localization/scan_agreement", 10);
     map_subscription_ = create_subscription<Grid>(
       "map", rclcpp::QoS(1).reliable().transient_local(),
@@ -133,6 +136,10 @@ public:
     scan_subscription_ = create_subscription<Scan>(
       "scan", rclcpp::SensorDataQoS(),
       [this](Scan::ConstSharedPtr message) {receive_scan(std::move(message));});
+    metrics_timer_ = create_wall_timer(1s, [this] {
+        const std::string state = health_.label();
+        metrics_.publish(state, last_received_, state == "tracking");
+      });
     watchdog_ = create_wall_timer(250ms, [this] {check_streams();});
   }
 
@@ -295,7 +302,8 @@ private:
   rclcpp::Publisher<Report>::SharedPtr publisher_;
   rclcpp::Subscription<Grid>::SharedPtr map_subscription_;
   rclcpp::Subscription<Scan>::SharedPtr scan_subscription_;
-  rclcpp::TimerBase::SharedPtr watchdog_;
+  aisleops::RuntimeMetrics metrics_{*this, "evaluate_scan"};
+  rclcpp::TimerBase::SharedPtr metrics_timer_, watchdog_;
 };
 }  // namespace
 

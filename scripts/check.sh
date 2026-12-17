@@ -28,5 +28,6 @@ if [[ $sanitize == true ]]; then
   exit 0
 fi
 /usr/bin/python3 scripts/test_trajectory.py
+/usr/bin/python3 tests/test_runtime.py
 /usr/bin/python3 tests/gate_evidence.py
 /usr/bin/python3 tests/startup_hold.py

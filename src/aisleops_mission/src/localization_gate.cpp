@@ -11,6 +11,7 @@
 #include <std_msgs/msg/string.hpp>
 #include <std_srvs/srv/trigger.hpp>
 
+#include "aisleops_localization/runtime_metrics.hpp"
 #include "pose_recovery.hpp"
 
 namespace
@@ -31,7 +32,9 @@ public:
     output_ = create_publisher<Velocity>("cmd_vel_guarded", 10);
     status_ = create_publisher<GateStatus>("localization/gate_state", rclcpp::QoS(1).transient_local());
     agreement_ = create_subscription<Agreement>(
-      "localization/scan_agreement", 10, [this](const Agreement & report) {observe(report);});
+      "localization/scan_agreement", 10, [this](const Agreement & report) {
+        metrics_.measure([&] {observe(report);});
+      });
     input_ = create_subscription<Velocity>(
       "cmd_vel_guard_in", 10, [this](const Velocity & command) {forward(command);});
     if (declare_parameter<bool>("recover_localization", false)) {
@@ -61,6 +64,9 @@ public:
           }
         });
     }
+    metrics_timer_ = create_wall_timer(1s, [this] {
+        metrics_.publish(state_message(), last_health_, state_ == State::open);
+      });
     timer_ = create_wall_timer(50ms, [this] {check_and_publish();});
   }
 
@@ -203,20 +209,28 @@ private:
     output_->publish(command);
   }
 
+  std::string state_message() const
+  {
+    switch (state_) {
+      case State::waiting: return "WAITING";
+      case State::open: return "OPEN";
+      case State::needs_help: return "NEEDS_HELP " + reason_;
+      case State::hold:
+        if (recovery_) {
+          const auto status = recovery_->status();
+          if (!status.empty()) {
+            return status;
+          }
+        }
+        return "HOLD " + reason_;
+    }
+    return "WAITING";
+  }
+
   void publish_state()
   {
     GateStatus status;
-    switch (state_) {
-      case State::waiting: status.data = "WAITING"; break;
-      case State::open: status.data = "OPEN"; break;
-      case State::needs_help: status.data = "NEEDS_HELP " + reason_; break;
-      case State::hold:
-        status.data = recovery_ ? recovery_->status() : "";
-        if (status.data.empty()) {
-          status.data = "HOLD " + reason_;
-        }
-        break;
-    }
+    status.data = state_message();
     status_->publish(status);
   }
 
@@ -233,7 +247,8 @@ private:
   rclcpp::Subscription<Velocity>::SharedPtr input_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr mission_;
   rclcpp::Service<Trigger>::SharedPtr recover_, resume_;
-  rclcpp::TimerBase::SharedPtr timer_;
+  aisleops::RuntimeMetrics metrics_{*this, "observe_agreement"};
+  rclcpp::TimerBase::SharedPtr metrics_timer_, timer_;
 };
 }  // namespace
 

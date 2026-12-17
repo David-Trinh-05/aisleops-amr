@@ -9,8 +9,9 @@ from run import ROOT, code_identity, run_trial
 
 
 def trial(task):
-    index, jobs, path, scenario, seed, fingerprint = task
-    result = run_trial(ROOT, path, scenario, seed, "recover", fingerprint, startup_only=True)
+    index, jobs, path, scenario, seed, fingerprint, signal_only = task
+    result = run_trial(ROOT, path, scenario, seed, "recover", fingerprint, startup_only=True,
+                       signal_only=signal_only)
     return dict(result, index=index, jobs=jobs)
 
 
@@ -19,6 +20,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--jobs", type=int, choices=(1, 4), required=True)
     parser.add_argument("--rounds", type=int, default=2, help="four starts per round")
+    parser.add_argument("--signal-only", action="store_true", help="control experiment using legacy teardown")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("rounds must be positive")
@@ -31,10 +33,10 @@ def main():
             tasks = []
             for offset, (case, seed) in enumerate(cases):
                 index = 4 * batch + offset
-                tasks.append((index, args.jobs, output / str(index), case, seed, fingerprint))
+                tasks.append((index, args.jobs, output / str(index), case, seed, fingerprint, args.signal_only))
             for row in pool.map(trial, tasks):
                 print(json.dumps(row, separators=(",", ":")), file=log, flush=True)
-                print(row["index"], row["scenario"], row["outcome"], row.get("reason", ""), flush=True)
+                print(row["index"], row["scenario"], row["outcome"], row.get("reason", ""), row["teardown"], flush=True)
 
 
 if __name__ == "__main__":

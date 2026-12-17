@@ -15,6 +15,7 @@ find_package(tf2_geometry_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 
 add_executable(scan_map_monitor src/scan_map_monitor.cpp)
+target_include_directories(scan_map_monitor PRIVATE include)
 target_compile_features(scan_map_monitor PRIVATE cxx_std_17)
 target_compile_options(scan_map_monitor PRIVATE -Wall -Wextra -Wpedantic)
 ament_target_dependencies(scan_map_monitor
@@ -35,4 +36,6 @@ rosidl_get_typesupport_target(search_typesupport ${PROJECT_NAME} rosidl_typesupp
 target_link_libraries(scan_pose_search "${search_typesupport}")
 
 install(TARGETS scan_map_monitor scan_pose_search DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
+ament_export_include_directories(include/${PROJECT_NAME})
 ament_package()

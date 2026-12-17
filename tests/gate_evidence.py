@@ -26,6 +26,9 @@ from process import start
 def verify(node, gate):
     clock = node.get_clock()
     states, velocities, seeds = [], [], []
+    runtime = []
+    node.create_subscription(DiagnosticArray, "localization/runtime",
+                             lambda msg: runtime.extend(msg.status), 10)
     search_calls = 0
     repeated_candidate = None
     varying_candidates = False
@@ -177,6 +180,14 @@ def verify(node, gate):
         and states[-1] == "NEEDS_HELP retry_limit",
         "fresh matching scans opened a terminal hold",
     )
+    wait("terminal runtime report", lambda: runtime and runtime[-1].message == "NEEDS_HELP retry_limit")
+    fields = {item.key: item.value for item in runtime[-1].values}
+    require(fields["callback"] == "observe_agreement" and int(fields["calls"]) > 0,
+            "missing agreement callback samples")
+    require(float(fields["window_s"]) > 0 and float(fields["cpu_pct"]) >= 0
+            and int(fields["peak_rss_kib"]) > 0 and float(fields["input_age_ms"]) >= 0
+            and float(fields["total_us"]) >= float(fields["max_us"]) > 0,
+            "invalid runtime counters")
     print("PASS  terminal mission status closes an open gate and rejects both recovery services.")
 
 

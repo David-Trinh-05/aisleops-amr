@@ -19,6 +19,7 @@ from sensor_msgs.msg import LaserScan
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "benchmarks/recovery"))
+from runtime import shutdown_nav2
 from run import Recorder, observe, score, stamp_ns, start, wait_for_nav2
 
 
@@ -94,7 +95,7 @@ def main():
             ["ros2", "launch", "launch/warehouse.launch.py", f"namespace:={namespace}",
              f"gz_partition:={partition}", "map:=demo/landmarks.yaml", "world:=demo/landmarks.sdf",
              "sim_seed:=53", "ground_truth:=true", "recover_localization:=true"],
-            Path(folder) / "warehouse.log", ROOT,
+            Path(folder) / "warehouse.log", ROOT, launch_owner=True,
         ))
         rclpy.init()
         stack.callback(rclpy.try_shutdown)
@@ -106,6 +107,7 @@ def main():
         executor.add_node(node)
         rec = Recorder(node, executor)
         wait_for_nav2(rec, simulator)
+        stack.callback(shutdown_nav2, node, executor, {})
         mission = stack.enter_context(start(
             ["ros2", "run", "aisleops_mission", "delivery_mission", "--ros-args",
              "-r", f"__ns:=/{namespace}", "-r", f"/clock:=/{namespace}/clock",

@@ -17,6 +17,7 @@ from time import monotonic
 from uuid import uuid4
 
 from process import start
+from runtime import RuntimeLog, collision_exit, shutdown_nav2
 
 from action_msgs.msg import GoalStatus, GoalStatusArray
 from diagnostic_msgs.msg import DiagnosticArray
@@ -385,7 +386,9 @@ def score(rec, terminal, sent, plan):
                 arrivals=arrivals, events=rec.events, gate=rec.gate, faults=faults, fault_plan=plan)
 
 
-def run_trial(repo, output, scenario, seed, mode, code_id, *, startup_only=False):
+def run_trial(repo, output, scenario, seed, mode, code_id, *, startup_only=False, signal_only=False):
+    if signal_only and not startup_only:
+        raise ValueError("signal-only control is limited to isolated startup tests")
     trial = output / scenario / str(seed) / mode
     trial.mkdir(parents=True, exist_ok=True)
     result_path = trial / ("startup.json" if startup_only else "result.json")
@@ -416,12 +419,14 @@ def run_trial(repo, output, scenario, seed, mode, code_id, *, startup_only=False
         world_file = repo / "demo/landmarks.sdf"
         map_file = repo / "demo/landmarks.yaml"
         fixture = [f"world:={world_file}"]
+    teardown = {"lifecycle": "signal_only" if signal_only else "not_ready"}
     try:
         with ExitStack() as stack:
             simulator = stack.enter_context(start(
                 ["ros2", "launch", "launch/warehouse.launch.py", f"namespace:={ns}", f"map:={map_file}",
                  f"gz_partition:={partition}", f"sim_seed:={seed}", "ground_truth:=true", "guard_localization:=true",
                  f"recover_localization:={recover}", *fixture], log_dir / "warehouse.log", repo,
+                launch_owner=not signal_only,
             ))
             context = rclpy.Context()
             rclpy.init(context=context)
@@ -438,7 +443,11 @@ def run_trial(repo, output, scenario, seed, mode, code_id, *, startup_only=False
                 recorder = StartupRecorder(node, executor)
             else:
                 recorder = Recorder(node, executor)
+            metrics = RuntimeLog(node)
             wait_for_nav2(recorder, simulator)
+            # LIFO order: mission, lifecycle manager, executor, ROS context, process group.
+            if not signal_only:
+                stack.callback(shutdown_nav2, node, executor, teardown)
             mission = stack.enter_context(start(
                 ["ros2", "run", "aisleops_mission", "delivery_mission", "--ros-args", "-r", f"__ns:=/{ns}",
                  "-r", f"/clock:=/{ns}/clock", "-p", "use_sim_time:=true", "-p", "guard_localization:=true",
@@ -446,11 +455,17 @@ def run_trial(repo, output, scenario, seed, mode, code_id, *, startup_only=False
             ))
             if startup_only:
                 result = dict(details, **recorder.until_first_goal(simulator, mission))
+                result["transitions"] = list(result["transitions"])
             else:
                 terminal, sent = observe(recorder, simulator, mission, plan, mode == "recover")
                 result = dict(details, **score(recorder, terminal, sent, plan))
+                result["events"] = list(result["events"])
+                result["gate"] = list(result["gate"])
+            metrics.save(log_dir / "runtime.csv")
     except RuntimeError as error:
         result = dict(details, outcome="infrastructure_error", reason=str(error), fault_plan=plan)
+    teardown["collision_monitor_exit"] = collision_exit(log_dir / "warehouse.log")
+    result["teardown"] = teardown
     temporary = result_path.with_suffix(".tmp")
     document = json.dumps(result, indent=2, allow_nan=False) + "\n"
     (log_dir / result_path.name).write_text(document)
@@ -517,7 +532,7 @@ def code_identity(repo):
     digest = sha256(Path(__file__).read_bytes() + names)
     for name in names.decode().split("\0")[:-1]:
         digest.update(sha256((repo / name).read_bytes()).digest())
-    for name in ("scripts/trajectory.py", "benchmarks/recovery/process.py"):
+    for name in ("scripts/trajectory.py", "benchmarks/recovery/process.py", "benchmarks/recovery/runtime.py"):
         digest.update(sha256((ROOT / name).read_bytes()).digest())
     return digest.hexdigest()
 
