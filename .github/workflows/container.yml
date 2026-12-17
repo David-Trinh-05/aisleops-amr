@@ -1,0 +1,39 @@
+name: Warehouse image
+on:
+  push:
+    branches: [main]
+    paths: ['Dockerfile', '.dockerignore', 'docker/**', '.github/workflows/container.yml']
+  pull_request:
+    paths: ['Dockerfile', '.dockerignore', 'docker/**', '.github/workflows/container.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the simulation image
+        run: docker build -t aisleops:test .
+      - name: Test ROS integration without host networking
+        run: docker run --rm --shm-size=512m aisleops:test bash scripts/check.sh
+      - name: Test sensors and motion in headless Gazebo
+        run: docker run --rm --shm-size=512m aisleops:test /usr/bin/python3 scripts/smoke.py --warehouse
+      - name: Start the default warehouse and verify orderly shutdown
+        run: |
+          docker run -d --name warehouse --shm-size=512m aisleops:test
+          trap 'docker logs warehouse; docker rm -f warehouse' EXIT
+          for attempt in {1..90}; do
+            docker logs warehouse 2>&1 | grep -F 'Nav2 lifecycle active' && break
+            sleep 1
+          done
+          docker logs warehouse 2>&1 | grep -F 'Nav2 lifecycle active'
+          docker stop -t 30 warehouse
+          test "$(docker inspect -f '{{.State.ExitCode}}' warehouse)" = 0
+          docker logs warehouse 2>&1 | grep -F 'Nav2 shutdown: acknowledged'
+          docker logs warehouse 2>&1 | grep -E '\[collision_monitor-[0-9]+\]: process has finished cleanly'
